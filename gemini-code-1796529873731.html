@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Dashboard | Kite & Crayon Books</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#202b5c;--coral:#ff704f;--sky:#edf4ff;--teal:#36b8a3}
+*{box-sizing:border-box}body{margin:0;background:#f5f7fc;color:var(--ink);font:15px/1.5 Nunito,Arial}
+header{background:var(--ink);color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font:700 23px Fredoka}.wrap{max-width:1100px;margin:28px auto;padding:0 18px}
+.panel{background:white;border-radius:18px;padding:24px;box-shadow:0 8px 30px #202b5c0d;margin-bottom:22px}
+h1,h2,h3{font-family:Fredoka;margin:0 0 12px}h1{font-size:32px}h2{font-size:25px}
+label{display:block;font-weight:800;margin:12px 0 5px}input,textarea,select{width:100%;padding:12px;border:1px solid #d9deeb;border-radius:10px;font:inherit;color:var(--ink);background:white}
+textarea{min-height:95px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn{border:0;border-radius:10px;background:var(--ink);color:white;padding:11px 18px;font:800 14px Nunito;cursor:pointer;margin-top:14px}
+.btn.alt{background:#e9eefb;color:var(--ink)}.btn.danger{background:#ffe9e5;color:#a62d1a}.hint{font-size:13px;color:#65708f}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.hidden{display:none!important}.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}.stat{background:var(--sky);padding:14px 18px;border-radius:12px;min-width:130px}.stat b{font:700 25px Fredoka;display:block}
+.bookrow{display:grid;grid-template-columns:76px 1fr auto;gap:14px;align-items:center;border-top:1px solid #edf0f6;padding:14px 0}
+.thumb{width:76px;height:88px;border-radius:9px;object-fit:cover;background:#edf1fa;display:grid;place-items:center;font-size:30px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{margin:0;padding:8px 12px}
+#preview{max-width:140px;max-height:150px;display:block;margin-top:10px;border-radius:10px}
+.login{max-width:420px;margin:9vh auto}.msg{padding:10px;border-radius:9px;background:#e9f8f3;color:#17644f;margin-top:12px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border-top:1px solid #edf0f6;padding:12px 10px;text-align:left;vertical-align:top;font-size:14px}
+th{background:var(--sky);font-weight:800;border-top:0}
+.pill{display:inline-block;background:#e8f7f4;color:#166b5c;font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px}
+@media(max-width:650px){.row{grid-template-columns:1fr}.bookrow{grid-template-columns:60px 1fr}.bookrow .actions{grid-column:2}.thumb{width:60px;height:72px}header{align-items:flex-start;flex-direction:column}}
+</style></head><body>
+<header><div class="brand">🪁 Kite & Crayon — Admin</div><div><a href="index.html" target="_blank" style="color:white;font-weight:800">Open public website ↗</a></div></header>
+<main class="wrap">
+<section id="loginPanel" class="panel login"><h1>Admin Login</h1><p>Sign in with your Supabase Admin account.</p>
+<form id="loginForm">
+  <label for="adminEmail">Admin Email</label><input id="adminEmail" type="email" required placeholder="admin@kitecrayon.com">
+  <label for="password">Password</label><input id="password" type="password" required placeholder="Enter password">
+  <button class="btn" type="submit" id="loginBtn">Sign in</button>
+</form>
+<div id="loginError" style="color:#b42318;margin-top:10px"></div></section>
+
+<section id="dashboard" class="hidden">
+<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h1>Dashboard</h1><p class="hint">Connected to Supabase Cloud Database.</p></div><div><button class="btn alt" onclick="loadAllData()">Refresh Data</button> <button class="btn alt" id="logout">Log out</button></div></div>
+<div class="stats"><div class="stat"><b id="totalBooks">0</b>Total books</div><div class="stat"><b id="pricedBooks">0</b>With price</div><div class="stat"><b id="totalOrders">0</b>Customer orders</div></div></div>
+
+<div class="panel"><h2>Customer Orders</h2><p class="hint">Live orders placed from the public website.</p>
+<div class="table-wrap"><table><thead><tr><th>Order & Time</th><th>Book & Qty</th><th>Total</th><th>Customer Name</th><th>Contact & Email</th><th>Delivery Address</th><th>Action</th></tr></thead><tbody id="ordersBody"></tbody></table></div></div>
+
+<div class="panel"><h2 id="formTitle">Add a new book</h2>
+<form id="bookForm">
+<input type="hidden" id="editId">
+<div class="row"><div><label for="title">Book name *</label><input id="title" required maxlength="100" placeholder="e.g. The Little Kite"></div><div><label for="category">Book category *</label><select id="category"><option>Story Book</option><option>Drawing Book</option><option>Colouring Book</option><option>Activity Book</option><option>Other</option></select></div></div>
+<label for="description">Description</label><textarea id="description" maxlength="500" placeholder="Write a short description of the book"></textarea>
+<div class="row"><div><label for="price">Price (INR ₹)</label><input id="price" type="number" min="0" step="1" placeholder="e.g. 199"></div><div><label for="cover">Book cover image (Max 1MB)</label><input id="cover" type="file" accept="image/*"><img id="preview" class="hidden" alt="Cover preview"></div></div>
+<button class="btn" type="submit" id="saveBtn">Save book</button><button class="btn alt hidden" type="button" id="cancelEdit">Cancel edit</button><div id="formMessage" aria-live="polite"></div>
+</form></div>
+
+<div class="panel"><h2>Website Contact Details</h2><p class="hint">Set your contact number and email ID to display on the public website.</p>
+<form id="contactForm">
+<div class="row"><div><label for="contactPhone">Contact number *</label><input id="contactPhone" type="text" required maxlength="30"></div><div><label for="contactEmail">Email ID *</label><input id="contactEmail" type="email" required maxlength="120"></div></div>
+<button class="btn" type="submit" id="saveContactBtn">Save contact details</button><div id="contactMessage" aria-live="polite"></div>
+</form></div>
+
+<div class="panel"><h2>Books on public website</h2><div id="bookList"></div></div>
+</section>
+</main>
+<script>
+const SUPABASE_URL = 'https://uufcgryilsyqhyyezexx.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_8SrpxCP607vygXt4Nfkyrg_ONpBBMJb';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $=id=>document.getElementById(id);
+let coverData='', booksCache=[];
+
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+sb.auth.getSession().then(({ data: { session } }) => {
+  if(session) showDashboard();
+});
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('loginBtn').disabled = true;
+  $('loginError').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({
+    email: $('adminEmail').value.trim(),
+    password: $('password').value
+  });
+  $('loginBtn').disabled = false;
+  if(error){
+    $('loginError').textContent = error.message;
+  } else {
+    showDashboard();
+  }
+});
+
+$('logout').addEventListener('click', async () => {
+  await sb.auth.signOut();
+  $('dashboard').classList.add('hidden');
+  $('loginPanel').classList.remove('hidden');
+  $('password').value='';
+});
+
+function showDashboard(){
+  $('loginPanel').classList.add('hidden');
+  $('dashboard').classList.remove('hidden');
+  loadAllData();
+}
+
+async function loadAllData(){
+  await Promise.all([loadBooks(), loadOrders(), loadContact()]);
+}
+
+async function loadBooks(){
+  const { data, error } = await sb.from('books').select('*').order('created_at', { ascending: false });
+  if(error){ console.error(error); return; }
+  booksCache = data || [];
+  $('totalBooks').textContent = booksCache.length;
+  $('pricedBooks').textContent = booksCache.filter(b => b.price !== null && b.price !== '').length;
+  $('bookList').innerHTML = booksCache.length ? booksCache.map(b => `
+    <div class="bookrow">
+      <div class="thumb">${b.cover ? `<img src="${b.cover}" style="width:100%;height:100%;object-fit:cover;border-radius:9px">` : '📘'}</div>
+      <div><b>${safe(b.title)}</b><div class="hint">${safe(b.category)} · ${b.price !== null && b.price !== '' ? '₹'+safe(b.price) : 'Price on request'}</div><div class="hint">${safe(b.description||'')}</div></div>
+      <div class="actions"><button class="btn alt" onclick="editBook('${b.id}')">Edit</button><button class="btn danger" onclick="deleteBook('${b.id}')">Delete</button></div>
+    </div>`).join('') : '<p class="hint">No books yet. Add your first book above.</p>';
+}
+
+async function loadOrders(){
+  const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false });
+  if(error){ console.error(error); return; }
+  const list = data || [];
+  $('totalOrders').textContent = list.length;
+  $('ordersBody').innerHTML = list.length ? list.map(o => `
+    <tr>
+      <td><b>${safe(o.order_code)}</b><div class="hint">${new Date(o.created_at).toLocaleString()}</div></td>
+      <td><b>${safe(o.book_title)}</b> <span class="pill">Qty: ${safe(o.quantity)}</span><div class="hint">${safe(o.book_category||'')}</div></td>
+      <td><b>${Number(o.total_amount)>0 ? '₹'+safe(o.total_amount) : 'On request'}</b></td>
+      <td><b>${safe(o.customer_name)}</b></td>
+      <td><div><b>📞 ${safe(o.phone)}</b></div><div class="hint">✉️ ${safe(o.email)}</div></td>
+      <td>${safe(o.address)}</td>
+      <td><button class="btn danger" style="margin:0;padding:7px 11px" onclick="deleteOrder('${o.id}')">Remove</button></td>
+    </tr>`).join('') : '<tr><td colspan="7" class="hint" style="text-align:center;padding:22px">No customer orders yet.</td></tr>';
+}
+
+async function loadContact(){
+  const { data } = await sb.from('site_settings').select('*').eq('id', 1).single();
+  if(data){
+    $('contactPhone').value = data.phone;
+    $('contactEmail').value = data.email;
+  }
+}
+
+$('cover').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  if(!f.type.startsWith('image/')){ alert('Please choose an image file.'); return; }
+  if(f.size > 1024*1024){ alert('Please use an image smaller than 1 MB.'); e.target.value=''; return; }
+  const reader = new FileReader();
+  reader.onload = () => { coverData = reader.result; $('preview').src = coverData; $('preview').classList.remove('hidden'); };
+  reader.readAsDataURL(f);
+});
+
+function resetForm(){
+  $('bookForm').reset(); $('editId').value=''; coverData='';
+  $('preview').src=''; $('preview').classList.add('hidden');
+  $('formTitle').textContent='Add a new book'; $('saveBtn').textContent='Save book';
+  $('cancelEdit').classList.add('hidden');
+}
+
+$('bookForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = $('editId').value;
+  const old = booksCache.find(b => b.id === id);
+  const priceVal = $('price').value.trim();
+  const payload = {
+    title: $('title').value.trim(),
+    category: $('category').value,
+    description: $('description').value.trim(),
+    price: priceVal === '' ? null : Number(priceVal),
+    cover: coverData || (old && old.cover) || ''
+  };
+
+  $('saveBtn').disabled = true;
+  let error;
+  if(id){
+    ({ error } = await sb.from('books').update(payload).eq('id', id));
+  } else {
+    ({ error } = await sb.from('books').insert([payload]));
+  }
+  $('saveBtn').disabled = false;
+
+  if(error){ alert('Error saving book: ' + error.message); return; }
+  $('formMessage').innerHTML = '<div class="msg">Book saved to Supabase!</div>';
+  resetForm();
+  loadBooks();
+});
+
+$('contactForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('saveContactBtn').disabled = true;
+  const { error } = await sb.from('site_settings').upsert({
+    id: 1,
+    phone: $('contactPhone').value.trim(),
+    email: $('contactEmail').value.trim()
+  });
+  $('saveContactBtn').disabled = false;
+  if(error){ alert('Error: ' + error.message); return; }
+  $('contactMessage').innerHTML = '<div class="msg">Contact details updated!</div>';
+});
+
+window.editBook = id => {
+  const b = booksCache.find(x => x.id === id);
+  if(!b) return;
+  $('editId').value = b.id; $('title').value = b.title; $('category').value = b.category;
+  $('description').value = b.description || ''; $('price').value = b.price ?? '';
+  coverData = b.cover || '';
+  if(coverData){ $('preview').src = coverData; $('preview').classList.remove('hidden'); }
+  else $('preview').classList.add('hidden');
+  $('formTitle').textContent = 'Edit book'; $('saveBtn').textContent = 'Update book';
+  $('cancelEdit').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.deleteBook = async id => {
+  if(!confirm('Delete this book?')) return;
+  const { error } = await sb.from('books').delete().eq('id', id);
+  if(error) alert(error.message); else loadBooks();
+};
+
+window.deleteOrder = async id => {
+  if(!confirm('Remove this order record?')) return;
+  const { error } = await sb.from('orders').delete().eq('id', id);
+  if(error) alert(error.message); else loadOrders();
+};
+
+$('cancelEdit').addEventListener('click', resetForm);
+</script></body></html>

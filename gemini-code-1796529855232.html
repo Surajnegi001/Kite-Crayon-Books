@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kite & Crayon Books</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#202b5c;--coral:#ff704f;--sun:#ffc94a;--teal:#36b8a3;--blue:#4775e8;--sky:#edf4ff;--paper:#fffdf8}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.6 Nunito,Arial,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:0 22px}header{background:var(--sky)}
+.topbar{background:var(--ink);color:#fff;font-size:13px;padding:7px 0}
+.topbar-inner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+nav{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 0}.brand{font:700 25px Fredoka;display:flex;align-items:center;gap:10px}.kite{font-size:30px}
+nav a{color:var(--ink);font-weight:800;text-decoration:none;margin-left:20px}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center;padding:65px 0 75px}
+h1,h2,h3{font-family:Fredoka;margin:0;line-height:1.15}h1{font-size:clamp(42px,6vw,68px)}h2{font-size:38px}h3{font-size:23px}
+.hero p{font-size:19px;max-width:580px}.hero-art{font-size:150px;text-align:center;filter:drop-shadow(0 12px 0 #d7e5ff)}
+.btn{display:inline-block;border:0;border-radius:999px;padding:12px 22px;background:var(--ink);color:white;text-decoration:none;font:800 15px Nunito;cursor:pointer}
+.btn.coral{background:var(--coral);padding:10px 18px;font-size:14px}
+.btn.alt{background:#e9eefb;color:var(--ink)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+section{padding:58px 0}.sub{color:#5d6687;margin-top:8px}
+.cat-filters{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.cat-btn{border:2px solid var(--ink);background:white;color:var(--ink);border-radius:999px;padding:8px 16px;font:800 13px Nunito;cursor:pointer}
+.cat-btn.active,.cat-btn:hover{background:var(--ink);color:white}
+.books{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;margin-top:24px}
+.card{background:white;border:1px solid #e9eaf1;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px #202b5c0c;display:flex;flex-direction:column;justify-content:space-between}
+.cover{height:240px;background:#f1f4fb;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover}.cover .placeholder{font-size:80px}
+.info{padding:18px;display:flex;flex-direction:column;flex:1;justify-content:space-between}
+.category{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:var(--teal)}
+.desc{color:#5d6687;font-size:14px;margin:8px 0 0}
+.price{font:700 23px Fredoka;margin:14px 0 12px}
+.empty{padding:35px;border:2px dashed #cbd4ec;border-radius:18px;text-align:center;background:white;grid-column:1/-1}
+.draw-area{background:var(--sky)}canvas{width:100%;height:280px;background:white;border:2px dashed var(--ink);border-radius:16px;touch-action:none}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.swatch{width:34px;height:34px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #aaa;cursor:pointer}
+footer{background:var(--ink);color:white;padding:25px 0}
+.footer-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+
+.modal-backdrop{position:fixed;inset:0;background:#202b5c80;display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.modal-backdrop.open{display:flex}
+.modal-box{background:white;color:var(--ink);width:100%;max-width:480px;border-radius:20px;padding:24px;box-shadow:0 18px 45px #202b5c33;position:relative;max-height:92vh;overflow-y:auto}
+.modal-close{position:absolute;top:14px;right:16px;border:0;background:#edf1fa;color:var(--ink);width:34px;height:34px;border-radius:50%;font:800 18px Nunito;cursor:pointer}
+.field{margin-top:12px}
+.field label{display:block;font-weight:800;font-size:14px;margin-bottom:5px}
+.field input,.field textarea{width:100%;padding:11px 12px;border:1px solid #d9deeb;border-radius:10px;font:inherit;color:var(--ink)}
+.field textarea{min-height:80px;resize:vertical}
+.total-box{background:var(--sky);padding:10px 14px;border-radius:12px;margin-top:12px;font-weight:800}
+@media(max-width:700px){.hero{grid-template-columns:1fr;padding:45px 0}.hero-art{font-size:100px}nav{align-items:flex-start;flex-direction:column}nav a{margin:0 14px 0 0}}
+</style></head>
+<body>
+<div class="topbar">
+  <div class="wrap topbar-inner">
+    <div id="topContact">Contact: +91 9876543210 · support@kitecrayon.com</div>
+    <div>Creative Books for Kids</div>
+  </div>
+</div>
+<header><div class="wrap">
+<nav><div class="brand"><span class="kite">🪁</span>Kite & Crayon Books</div><div><a href="#books">Books</a><a href="#draw">Draw</a><a href="#about">About</a></div></nav>
+<div class="hero"><div><h1>Stories to fly with. Pages to colour in.</h1><p>Discover story books, drawing books and colouring books made for curious little minds.</p><a class="btn" href="#books">Explore our books</a></div><div class="hero-art" aria-hidden="true">🪁📚🎨</div></div>
+</div></header>
+<main>
+<section class="wrap" id="books">
+  <h2>Our Books</h2>
+  <p class="sub">Find your next little adventure by category.</p>
+  <div class="cat-filters" id="categoryFilters">
+    <button class="cat-btn active" data-cat="All">All</button>
+    <button class="cat-btn" data-cat="Story Book">Story Book</button>
+    <button class="cat-btn" data-cat="Drawing Book">Drawing Book</button>
+    <button class="cat-btn" data-cat="Colouring Book">Colouring Book</button>
+    <button class="cat-btn" data-cat="Activity Book">Activity Book</button>
+    <button class="cat-btn" data-cat="Other">Other</button>
+  </div>
+  <div id="bookGrid" class="books"><div class="empty">Loading books...</div></div>
+</section>
+<div class="draw-area"><section class="wrap" id="draw"><h2>Little artists' corner</h2><p class="sub">Pick a colour and draw with your finger or mouse.</p>
+<div class="tools"><button class="swatch" style="background:#202b5c" data-color="#202b5c"></button><button class="swatch" style="background:#ff704f" data-color="#ff704f"></button><button class="swatch" style="background:#ffc94a" data-color="#ffc94a"></button><button class="swatch" style="background:#36b8a3" data-color="#36b8a3"></button><button class="swatch" style="background:#4775e8" data-color="#4775e8"></button><button class="btn" id="clear">Clear page</button></div><canvas id="canvas"></canvas></section></div>
+<section class="wrap" id="about"><h2>About Kite & Crayon</h2><p class="sub">We create joyful books that help children enjoy reading, explore ideas and express their creativity.</p><p class="sub" id="aboutContact"></p></section>
+</main>
+<footer><div class="wrap footer-inner"><div>© <span id="year"></span> Kite & Crayon Books</div><div id="footerContact"></div></div></footer>
+
+<!-- Order Modal -->
+<div class="modal-backdrop" id="orderModal" aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+    <button class="modal-close" type="button" id="closeOrderModal">&times;</button>
+    <h2 id="orderModalTitle">Buy Book</h2>
+    <p class="sub" id="orderBookSummary" style="margin-top:4px"></p>
+    <form id="orderForm">
+      <input type="hidden" id="ordBookId">
+      <input type="hidden" id="ordBookTitle">
+      <input type="hidden" id="ordBookCategory">
+      <input type="hidden" id="ordUnitPrice">
+      <div class="field"><label for="ordQty">Quantity *</label><input id="ordQty" type="number" min="1" step="1" value="1" required></div>
+      <div class="total-box" id="ordTotalBox">Total: ₹0</div>
+      <div class="field"><label for="ordName">Your full name *</label><input id="ordName" type="text" required maxlength="100" placeholder="Enter your name"></div>
+      <div class="field"><label for="ordPhone">Contact number *</label><input id="ordPhone" type="tel" required maxlength="25" placeholder="e.g. +91 9876543210"></div>
+      <div class="field"><label for="ordEmail">Email ID *</label><input id="ordEmail" type="email" required maxlength="120" placeholder="you@example.com"></div>
+      <div class="field"><label for="ordAddress">Full delivery address *</label><textarea id="ordAddress" required maxlength="400" placeholder="House/Flat no., street, area, city, state, pincode"></textarea></div>
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="btn coral" type="submit" id="placeOrderBtn">Place Order</button>
+        <button class="btn alt" type="button" id="cancelOrderBtn">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://uufcgryilsyqhyyezexx.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_8SrpxCP607vygXt4Nfkyrg_ONpBBMJb';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let allBooks = [];
+let selectedCategory = 'All';
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+async function loadContact(){
+  const { data } = await sb.from('site_settings').select('*').eq('id', 1).single();
+  const phone = data?.phone || '+91 9876543210';
+  const email = data?.email || 'support@kitecrayon.com';
+  document.getElementById('topContact').textContent = `Contact: ${phone} · ${email}`;
+  document.getElementById('footerContact').textContent = `Phone: ${phone} | Email: ${email}`;
+  document.getElementById('aboutContact').textContent = `Reach us anytime at ${phone} or ${email}.`;
+}
+
+async function loadBooks(){
+  const { data, error } = await sb.from('books').select('*').order('created_at', { ascending: false });
+  if(error){ console.error(error); return; }
+  allBooks = data || [];
+  renderBooks();
+}
+
+function renderBooks(){
+  const grid = document.getElementById('bookGrid');
+  if(!allBooks.length){
+    grid.innerHTML='<div class="empty">📚<h3>No books added yet</h3><p>New books will appear here when they are published by our team.</p></div>';
+    return;
+  }
+  const filtered = selectedCategory === 'All' ? allBooks : allBooks.filter(b => b.category === selectedCategory);
+  if(!filtered.length){
+    grid.innerHTML=`<div class="empty"><h3>No books in "${esc(selectedCategory)}" yet</h3><p>Try another category or view all books.</p></div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(b => {
+    const hasPrice = b.price !== null && b.price !== '' && !Number.isNaN(Number(b.price));
+    const priceNum = hasPrice ? Number(b.price) : 0;
+    return `<article class="card">
+      <div class="cover">${b.cover ? `<img src="${b.cover}" alt="${esc(b.title)} cover">` : '<div class="placeholder">📘</div>'}</div>
+      <div class="info">
+        <div>
+          <div class="category">${esc(b.category)}</div>
+          <h3 style="margin-top:4px">${esc(b.title)}</h3>
+          <p class="desc">${esc(b.description||'')}</p>
+        </div>
+        <div>
+          <div class="price">${hasPrice ? `₹${esc(priceNum)}` : 'Price on request'}</div>
+          <button class="btn coral" type="button" onclick="openOrderModal('${esc(b.id)}')">Buy Now</button>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+document.querySelectorAll('.cat-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    selectedCategory=btn.dataset.cat;
+    document.querySelectorAll('.cat-btn').forEach(b=>b.classList.toggle('active',b===btn));
+    renderBooks();
+  });
+});
+
+const modal=document.getElementById('orderModal');
+const qtyInput=document.getElementById('ordQty');
+
+function updateOrderTotal(){
+  const qty=Math.max(1,parseInt(qtyInput.value||'1',10)||1);
+  const unit=parseFloat(document.getElementById('ordUnitPrice').value||'0')||0;
+  document.getElementById('ordTotalBox').textContent = unit > 0 ? `Total Amount: ₹${qty*unit} (${qty} × ₹${unit})` : `Quantity: ${qty} (Price on request)`;
+}
+
+window.openOrderModal = function(bookId){
+  const book = allBooks.find(x => String(x.id) === String(bookId));
+  if(!book) return;
+  const unitPrice = (book.price !== null && book.price !== '' && !Number.isNaN(Number(book.price))) ? Number(book.price) : 0;
+  document.getElementById('ordBookId').value = book.id;
+  document.getElementById('ordBookTitle').value = book.title;
+  document.getElementById('ordBookCategory').value = book.category || '';
+  document.getElementById('ordUnitPrice').value = unitPrice;
+  document.getElementById('orderBookSummary').textContent = `${book.title} (${book.category}) — ${unitPrice > 0 ? '₹'+unitPrice+' each' : 'Price on request'}`;
+  qtyInput.value = '1';
+  updateOrderTotal();
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden','false');
+  document.getElementById('ordName').focus();
+};
+
+function closeOrderModal(){
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden','true');
+  document.getElementById('orderForm').reset();
+}
+
+qtyInput.addEventListener('input',updateOrderTotal);
+document.getElementById('closeOrderModal').addEventListener('click',closeOrderModal);
+document.getElementById('cancelOrderBtn').addEventListener('click',closeOrderModal);
+modal.addEventListener('click',e=>{if(e.target===modal)closeOrderModal()});
+
+document.getElementById('orderForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('placeOrderBtn');
+  btn.disabled = true; btn.textContent = 'Placing Order...';
+
+  const qty = Math.max(1, parseInt(qtyInput.value||'1', 10)||1);
+  const unitPrice = parseFloat(document.getElementById('ordUnitPrice').value||'0')||0;
+  const orderCode = 'ORD-' + Date.now().toString(36).toUpperCase();
+  const customerName = document.getElementById('ordName').value.trim();
+  const bookTitle = document.getElementById('ordBookTitle').value;
+
+  const { error } = await sb.from('orders').insert([{
+    order_code: orderCode,
+    book_id: String(document.getElementById('ordBookId').value),
+    book_title: bookTitle,
+    book_category: document.getElementById('ordBookCategory').value,
+    quantity: qty,
+    unit_price: unitPrice,
+    total_amount: qty * unitPrice,
+    customer_name: customerName,
+    phone: document.getElementById('ordPhone').value.trim(),
+    email: document.getElementById('ordEmail').value.trim(),
+    address: document.getElementById('ordAddress').value.trim()
+  }]);
+
+  btn.disabled = false; btn.textContent = 'Place Order';
+  if(error){
+    alert('Order failed: ' + error.message);
+    return;
+  }
+  alert(`Thank you, ${customerName}! Your order (${orderCode}) for ${qty} × "${bookTitle}" has been placed.`);
+  closeOrderModal();
+});
+
+loadContact();
+loadBooks();
+document.getElementById('year').textContent=new Date().getFullYear();
+
+// Drawing pad
+const c=document.getElementById('canvas'),ctx=c.getContext('2d');let drawing=false,color='#202b5c',last=null;
+function resize(){const old=c.toDataURL();const r=c.getBoundingClientRect();const w=Math.max(1,Math.round(r.width)),h=280;if(c.width===w&&c.height===h)return;c.width=w;c.height=h;const im=new Image();im.onload=()=>ctx.drawImage(im,0,0,w,h);im.src=old;}
+new ResizeObserver(resize).observe(c);resize();
+function point(e){const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+c.addEventListener('pointerdown',e=>{drawing=true;c.setPointerCapture(e.pointerId);last=point(e)});
+c.addEventListener('pointermove',e=>{if(!drawing)return;const p=point(e);ctx.strokeStyle=color;ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...p);ctx.stroke();last=p});
+c.addEventListener('pointerup',()=>drawing=false);c.addEventListener('pointercancel',()=>drawing=false);
+document.querySelectorAll('.swatch').forEach(b=>b.addEventListener('click',()=>color=b.dataset.color));
+document.getElementById('clear').addEventListener('click',()=>ctx.clearRect(0,0,c.width,c.height));
+</script></body></html>
